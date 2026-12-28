@@ -977,13 +977,15 @@ async function exportPDF(r,styleKey,prog){prog=prog||(()=>{});const {st,m,L,cach
 
 // ---- the dialog ----
 function open(r){close();const d=document.createElement('div');d.id='chxDlg';
-  d.innerHTML=`<div class="chxBox"><h3>Export graphic</h3><p class="chxSub">${esc(rangeName(r.s,r.e))} &middot; print-ready PDF at 300 dpi</p>`+
+  d.innerHTML=`<div class="chxBox"><div class="chxSide"><h3>Export graphic</h3><p class="chxSub">${esc(rangeName(r.s,r.e))} &middot; print-ready PDF at 300 dpi</p>`+
     Object.entries(STYLES).map(([k,s],i)=>`<label class="chxOpt"><input type="radio" name="chxSt" value="${k}"${i?'':' checked'}> <b>${s.name}</b><span>${k==='manuscript'?'Ancient papyrus, watercolor tiers, hand-lettered':k==='color'?'White page, light tinted tier boxes, bold keywords':'Black text on white, outlined tiers, bold keywords'}</span></label>`).join('')+
-    `<div class="chxPrev" id="chxPrev"></div><div class="chxRow"><button class="btn" id="chxGo">Export PDF</button><button class="btn" id="chxX">Close</button></div><p class="chxMsg" id="chxMsg"></p></div>`;
+    `<div class="chxRow"><button class="btn" id="chxGo">Export PDF</button><button class="btn" id="chxX">Close</button></div><p class="chxMsg" id="chxMsg"></p><div class="chxNote" id="chxNote"></div></div><div class="chxPrev" id="chxPrev"></div></div>`;
   document.body.appendChild(d);d.addEventListener('click',e=>{if(e.target===d)close();});document.getElementById('chxX').onclick=close;
   let pv=0;const showPrev=async()=>{const k=d.querySelector('input[name=chxSt]:checked').value,box=document.getElementById('chxPrev'),my=++pv;box.textContent='Preparing preview…';
-    try{const p=await preview(r,k,k==='manuscript'?26:34);if(my!==pv)return;box.textContent='';p.canvas.className='chxImg';box.appendChild(p.canvas);
-      const n=document.createElement('div');n.className='chxNote';n.textContent=`Page 1${p.pages>1?' of '+p.pages:''} · text ${p.pt} pt`+(p.fontOK?'':' · lettering font unavailable, standard serif used');box.appendChild(n);}
+    // preview sharp enough to fill the screen's height: page height in inches -> dots per inch on this screen
+    const dpi=Math.min(150,Math.max(30,Math.ceil(window.innerHeight*.94*(window.devicePixelRatio||1)/STYLES[k].H)));
+    try{const p=await preview(r,k,dpi);if(my!==pv)return;box.textContent='';p.canvas.className='chxImg';box.appendChild(p.canvas);
+      document.getElementById('chxNote').textContent=`Preview of page 1${p.pages>1?' of '+p.pages:''} · text ${p.pt} pt`+(p.fontOK?'':' · lettering font unavailable, standard serif used');}
     catch(x){if(my===pv)box.textContent='';}};
   d.querySelectorAll('input[name=chxSt]').forEach(i=>i.onchange=showPrev);showPrev();
   document.getElementById('chxGo').onclick=async()=>{const k=d.querySelector('input[name=chxSt]:checked').value,msg=document.getElementById('chxMsg'),go=document.getElementById('chxGo');go.disabled=true;
@@ -992,10 +994,14 @@ function open(r){close();const d=document.createElement('div');d.id='chxDlg';
     catch(x){msg.textContent='Export failed: '+(x&&x.message||x);}go.disabled=false;};}
 function close(){const d=document.getElementById('chxDlg');if(d)d.remove();}
 const css=document.createElement('style');css.textContent=`#chxDlg{position:fixed;inset:0;background:#0009;z-index:9999;display:flex;align-items:center;justify-content:center}
-#chxDlg .chxBox{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px 22px;width:min(460px,92vw);max-height:94vh;overflow:auto;color:var(--ink)}
+#chxDlg .chxBox{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;height:96vh;max-width:98vw;display:flex;gap:16px;color:var(--ink)}
+#chxDlg .chxSide{width:300px;flex:none;overflow:auto;padding:6px 4px 6px 8px}
+#chxDlg .chxPrev{height:100%;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:13px;min-width:200px}
+#chxDlg .chxImg{height:100%;width:auto;max-width:calc(98vw - 360px);object-fit:contain;box-shadow:0 2px 14px #000a;border-radius:2px;background:#fff}
 #chxDlg h3{margin:0 0 4px;font-family:var(--serif);font-weight:500;font-size:22px}#chxDlg .chxSub{margin:0 0 12px;color:var(--dim);font-size:13px}
 #chxDlg .chxOpt{display:block;padding:8px 10px;border:1px solid var(--line);border-radius:8px;margin:6px 0;cursor:pointer}#chxDlg .chxOpt span{display:block;color:var(--dim);font-size:12px;margin:2px 0 0 22px}
-#chxDlg .chxRow{display:flex;gap:8px;margin-top:12px}#chxDlg .chxPrev{margin-top:10px;text-align:center;color:var(--dim);font-size:12px;min-height:40px}#chxDlg .chxImg{max-width:100%;max-height:42vh;box-shadow:0 2px 12px #0008;border-radius:2px}#chxDlg .chxNote{margin-top:4px}#chxDlg .chxMsg{min-height:1.2em;color:var(--dim);font-size:12.5px;margin:10px 0 0}`;document.head.appendChild(css);
+#chxDlg .chxRow{display:flex;gap:8px;margin-top:12px}#chxDlg .chxNote{margin-top:8px;color:var(--dim);font-size:12px}#chxDlg .chxMsg{min-height:1.2em;color:var(--dim);font-size:12.5px;margin:10px 0 0}
+@media (max-width:760px){#chxDlg .chxBox{flex-direction:column;height:auto;max-height:96vh;overflow:auto}#chxDlg .chxSide{width:auto}#chxDlg .chxPrev{height:auto}#chxDlg .chxImg{height:auto;width:100%;max-width:100%}}`;document.head.appendChild(css);
 return {open,close,exportPDF,preview,model,fit,STYLES,canExport};})();
 const _selX=select;
 select=function(r){_selX(r);try{if(CHX.canExport(r)&&!document.getElementById('exportCh')){const ed=document.getElementById('editCh'),row=document.getElementById('readAll');const html='<button class="btn" id="exportCh" title="Save a print-ready PDF of this chiasm">Export</button>';
