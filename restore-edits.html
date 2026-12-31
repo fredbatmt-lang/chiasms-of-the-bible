@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Restore saved chiasm edits</title>
+<style>
+body{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;background:#0c0f1a;color:#e9e4d6;max-width:680px;margin:40px auto;padding:0 20px;line-height:1.5}
+h1{font-weight:500;font-size:26px}input,button{font:inherit}button{background:#1b2140;color:#e9e4d6;border:1px solid #2c355c;border-radius:8px;padding:8px 16px;cursor:pointer}
+button:disabled{opacity:.5}.box{border:1px solid #2c355c;border-radius:10px;padding:16px;margin:14px 0}#msg{white-space:pre-wrap;color:#f0b955}
+input[type=password]{background:#06070c;color:#e9e4d6;border:1px solid #2c355c;border-radius:6px;padding:6px 10px;width:260px}
+</style>
+</head>
+<body>
+<h1>Restore saved chiasm edits</h1>
+<p>This page puts a backup of the chart's saved edits back into the live site's storage. It must be opened <b>on the live site</b>
+(for example https://chiasms-of-the-bible.vercel.app/restore-edits.html), because it saves through the site's own <code>/api/save</code>.</p>
+<div class="box">
+<p><b>1.</b> Choose the backup file (for example <code>chiasm-edits-2026-12-30.json</code>):<br><input type="file" id="file" accept=".json,application/json"></p>
+<p id="info"></p>
+<p><b>2.</b> Editor password: <input type="password" id="pw" autocomplete="current-password"></p>
+<p><label><input type="checkbox" id="replace"> Replace everything (remove saved edits that are not in the backup)</label></p>
+<p><b>3.</b> <button id="go" disabled>Restore edits</button></p>
+<p id="msg"></p>
+</div>
+<p style="color:#9a97a8;font-size:14px">Without "Replace everything", the backup's edits are added to (or overwrite) what is saved now, and anything saved since the backup is kept.</p>
+<script>
+let backup=null;
+document.getElementById('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+  try{let j=JSON.parse(await f.text());if(j&&j.edits&&typeof j.edits==='object')j=j.edits;backup=j;
+    document.getElementById('info').textContent=Object.keys(j).length+' saved chiasms in this file.';document.getElementById('go').disabled=false;}
+  catch(x){document.getElementById('info').textContent='That file is not a valid edits backup.';backup=null;document.getElementById('go').disabled=true;}};
+document.getElementById('go').onclick=async()=>{const msg=document.getElementById('msg'),pw=document.getElementById('pw').value;if(!backup)return;if(!pw){msg.textContent='Enter the editor password.';return;}
+  msg.textContent='Saving…';let del=[];
+  if(document.getElementById('replace').checked){try{const cur=await (await fetch('/api/edits',{cache:'no-store'})).json();del=Object.keys(cur.edits||{}).filter(k=>!(k in backup));}catch(x){msg.textContent='Could not read the current edits.';return;}}
+  let r;try{r=await fetch('/api/save',{method:'POST',headers:{'Content-Type':'application/json','X-Edit-Password':pw},body:JSON.stringify({set:backup,del})});}catch(x){msg.textContent='Could not reach the site.';return;}
+  if(r.status===401){msg.textContent='That password was not accepted.';return;}
+  if(!r.ok){msg.textContent='Not saved (server error '+r.status+').';return;}
+  const j=await r.json();msg.textContent='Done. The live site now has '+Object.keys(j.edits||{}).length+' saved chiasms'+(del.length?' ('+del.length+' removed)':'')+'. Reload the chart to see them.';};
+</script>
+</body>
+</html>
