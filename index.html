@@ -813,7 +813,7 @@ function mw(t,font){const k=font+'|'+t;let w=MW.get(k);if(w==null){mc.font=font;
 const MSX=.9,MSY=1.1;
 function glyphVar(ch,k){const R=rnd(hash(ch+'#'+k));return {sx:MSX*(1+(R()-.5)*.05),sy:MSY*(1+(R()-.5)*.06),rot:(R()-.5)*.028,dy:(R()-.5)*.03,sk:.06+(R()-.5)*.05};}
 const GV=new Map();function gv(ch,k){const key=ch+k;let g=GV.get(key);if(!g){g=glyphVar(ch,k);GV.set(key,g);}return g;}
-function wordW(st,t,size,bold){if(st.ms){let w=0;for(const ch of t)w+=mw(ch,`${size}px ${st.fam}`)*MSX*(bold?1.03:1);return w;}return mw(t,`${bold?'bold ':''}${size}px ${st.fam}`);}
+function wordW(st,t,size,bold){if(st.ms){let w=0;for(const ch of t)w+=mw(ch,`${size}px ${st.fam}`)*MSX*(bold?1.05:1);return w;}return mw(t,`${bold?'bold ':''}${size}px ${st.fam}`);}
 
 // ---- layout (points) ----
 function layout(m,st,F){
@@ -908,8 +908,8 @@ function rrectPts(x,y,w,h,r,n=6){const p=[];for(const[cx,cy,a0]of[[x+w-r,y+r,-90
 // ---- drawing one page (pt coordinates on a 300-dpi strip) ----
 function drawText(ctx,st,it,R,col){const size=it.size;
   if(!st.ms){ctx.fillStyle=rgb(col);ctx.font=`${it.bold?'bold ':''}${size}px ${st.fam}`;ctx.fillText(it.t,it.x,it.y);return;}
-  let x=it.x;ctx.fillStyle=rgb(col);ctx.strokeStyle=rgb(col);ctx.lineJoin='round';ctx.lineWidth=size*.042;ctx.font=`${size}px ${st.fam}`;
-  for(const ch of it.t){const g=gv(ch,Math.floor(R()*3)),adv=mw(ch,ctx.font)*MSX*(it.bold?1.03:1);
+  let x=it.x;ctx.fillStyle=rgb(col);ctx.strokeStyle=rgb(col);ctx.lineJoin='round';ctx.lineWidth=size*.065;ctx.font=`${size}px ${st.fam}`;
+  for(const ch of it.t){const g=gv(ch,Math.floor(R()*3)),adv=mw(ch,ctx.font)*MSX*(it.bold?1.05:1);
     ctx.save();ctx.translate(x,it.y+size*(g.dy+(R()-.5)*.012));ctx.rotate(g.rot+(R()-.5)*.028);const k=1+(R()-.5)*.024;ctx.transform(g.sx*k,0,-g.sk*g.sx*k,g.sy*k,0,0);
     ctx.fillText(ch,0,0);if(it.bold)ctx.strokeText(ch,0,0);ctx.restore();x+=adv;}}
 function drawPage(ctx,L,st,m,pi,cache,dpi){const dk=(dpi||DPI)/72;const P=L.pages[pi],F=L.F,PALT=pal(L.nd),colOf=d=>PALT[d%PALT.length];
