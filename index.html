@@ -971,7 +971,7 @@ async function prepare(r,o,prog){const st=sty(o);prog=prog||(()=>{});prog('Loadi
       cache.wash.push(L.pages[pi].boxes.map((b,i)=>washCanvas(b,pal(L.nd)[b.depth%pal(L.nd).length],L.F,hash(m.key)+500+pi*61+i*10)));}}
   return {st,m,L,cache,fontOK};}
 const PREP=new Map();
-async function preview(r,o,dpi,pi=0){const pk=okey(o)+'|'+rkey(r)+'|'+JSON.stringify(r.ed&&r.ed.hl||'').length;let P=PREP.get(pk);if(!P){P=await prepare(r,o);PREP.clear();PREP.set(pk,P);}pi=Math.max(0,Math.min(P.L.pages.length-1,pi));const k=dpi/72,cv=document.createElement('canvas');cv.width=Math.round(P.st.W*dpi);cv.height=Math.round(P.st.H*dpi);
+async function preview(r,o,dpi,pi=0){const pk=okey(o)+'|'+rkey(r)+'|'+r.s+'-'+r.e+'|'+hash(JSON.stringify(r.ed?[r.ed.tiers,r.ed.hl,r.ed.kw]:r.steps||''));let P=PREP.get(pk);if(!P){P=await prepare(r,o);PREP.clear();PREP.set(pk,P);}pi=Math.max(0,Math.min(P.L.pages.length-1,pi));const k=dpi/72,cv=document.createElement('canvas');cv.width=Math.round(P.st.W*dpi);cv.height=Math.round(P.st.H*dpi);
   const ctx=cv.getContext('2d');ctx.setTransform(k,0,0,k,0,0);const g=P.cache.grain;if(g)g.setTransform(new DOMMatrix([dpi/DPI,0,0,dpi/DPI,0,0]));drawPage(ctx,P.L,P.st,P.m,pi,P.cache,dpi);return {canvas:cv,page:pi,pages:P.L.pages.length,pt:Math.round(P.L.F*10)/10,fontOK:P.fontOK};}
 async function exportPDF(r,o,prog){if(typeof o==='string')o={k:o,W:STYLES[o].W,H:STYLES[o].H,one:false};prog=prog||(()=>{});const {st,m,L,cache,fontOK}=await prepare(r,o,prog);
   const Wpx=Math.round(st.W*DPI),Hpx=Math.round(st.H*DPI),stripMax=Math.max(400,Math.floor(8.0e6/Wpx));
@@ -1040,7 +1040,8 @@ function viewer(box,cv,st,dpi0,redraw,pg){box.classList.add('chxView');const sta
   const up=e=>{pts.delete(e.pointerId);last=null;if(!pts.size)box.classList.remove('drag');};box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);
   box.addEventListener('dblclick',e=>{const b=box.getBoundingClientRect();if(z>1.05)fit();else zoomAt(3,e.clientX-b.left,e.clientY-b.top);});
   ui.addEventListener('click',e=>{const t=e.target.dataset.z;if(!t)return;if(t==='prev'||t==='next'){pg.go(pg.i+(t==='next'?1:-1));return;}if(t==='fit')fit();else zoomAt(z*(t==='in'?1.5:1/1.5),bw/2,bh/2);});}
-function open(r){close();const d=document.createElement('div');d.id='chxDlg';
+function open(r){close();PREP.clear();   // always start from the chiasm as it is now (after any edit or save)
+const d=document.createElement('div');d.id='chxDlg';
   d.innerHTML=`<div class="chxBox"><div class="chxSide"><h3>Export graphic</h3><p class="chxSub">${esc(rangeName(r.s,r.e))} &middot; print-ready</p>`+
     Object.entries(STYLES).map(([k,s],i)=>`<label class="chxOpt"><input type="radio" name="chxSt" value="${k}"${i?'':' checked'}> <b>${s.name}</b><span>${k==='manuscript'?'Ancient papyrus, watercolor tiers, hand-lettered':k==='color'?'White page, light tinted tier boxes, bold keywords':'Black text on white, outlined tiers, bold keywords'}</span></label>`).join('')+
     `<div class="chxLbl">Paper size</div><div class="chxSize">`+SIZES.map(([w,h])=>`<label><input type="radio" name="chxSz" value="${w}x${h}"> ${w}×${h} in</label>`).join('')+`</div>`+
