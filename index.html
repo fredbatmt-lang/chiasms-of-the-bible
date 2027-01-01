@@ -754,7 +754,7 @@ if(HOSTED){
 // No sources or website address are printed.
 const CHX=(()=>{
 const STYLES={
-  manuscript:{name:'Manuscript',W:11,H:17,M:.8,F0:20,Fmin:11,fam:"'Macondo',serif",lh:1.55,ms:true,file:'manuscript-11x17'},
+  manuscript:{name:'Manuscript',W:11,H:17,M:.8,F0:20,Fmin:11,fam:"'Macondo',serif",lh:1.55,ms:true,outline:false,file:'manuscript-11x17'},
   color:{name:'Color',W:8.5,H:11,M:.6,F0:12,Fmin:9,fam:'"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif',lh:1.42,tint:true,file:'color-8.5x11'},
   black:{name:'Black and white',W:8.5,H:11,M:.6,F0:12,Fmin:9,fam:'"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif',lh:1.42,bw:true,file:'black-8.5x11'}};
 const DPI=300,PX=DPI/72;
@@ -917,7 +917,7 @@ function drawPage(ctx,L,st,m,pi,cache,dpi){const dk=(dpi||DPI)/72;const P=L.page
     if(cache.papyrus){ctx.fillStyle='#fff';ctx.fillRect(0,0,L.W,L.H);ctx.save();ctx.globalAlpha=.35;{const im=cache.papyrus,ia=im.naturalWidth/im.naturalHeight,pa=L.W/L.H,k=Math.min(1.15,Math.max(1,pa/ia)),ch=Math.min(im.naturalHeight,im.naturalWidth*k/pa);ctx.drawImage(im,0,(im.naturalHeight-ch)/2,im.naturalWidth,ch,0,0,L.W,L.H);}ctx.restore();}   // papyrus at 35% over white
     else{ctx.drawImage(cache.paper[pi],0,0,L.W,L.H);ctx.save();ctx.globalCompositeOperation='overlay';ctx.fillStyle=cache.grain;ctx.scale(1/dk,1/dk);ctx.fillRect(0,0,L.W*dk,L.H*dk);ctx.restore();}
     ctx.save();ctx.globalCompositeOperation='multiply';for(const w of cache.wash[pi])ctx.drawImage(w.cv,w.x0,w.y0,w.x1-w.x0,w.y1-w.y0);ctx.restore();
-    P.boxes.forEach((b,i)=>{const pts=rrectPts(b.x0,b.y0,b.x1-b.x0,b.y1-b.y0,F*.42);brush(ctx,pts.concat(pts.slice(0,3)),mix(colOf(b.depth),.62),F*.055,hash(m.key)+700+pi*97+i,true,.8,F);});
+    if(st.outline!==false)P.boxes.forEach((b,i)=>{const pts=rrectPts(b.x0,b.y0,b.x1-b.x0,b.y1-b.y0,F*.42);brush(ctx,pts.concat(pts.slice(0,3)),mix(colOf(b.depth),.62),F*.055,hash(m.key)+700+pi*97+i,true,.8,F);});
     P.stubs.forEach(s=>{const col=mix(colOf(s.depth),cache.papyrus?.62:.8),xL=s.xL,c=F*.36;const pts=[];
       if(s.exA!=null)pts.push([s.exA,s.ya],[xL+c,s.ya+F*.02],[xL+F*.07,s.ya+F*.21],[xL,s.ya+F*.7]);else pts.push([xL,s.ya]);
       if(s.exB!=null)pts.push([xL,s.yb-F*.7],[xL+F*.09,s.yb-F*.21],[xL+c,s.yb],[s.exB,s.yb]);else pts.push([xL,s.yb]);
@@ -1085,6 +1085,17 @@ select=function(r){_selX(r);try{if(CHX.canExport(r)&&!document.getElementById('e
   if(ed)ed.insertAdjacentHTML('afterend',html);else if(row)row.insertAdjacentHTML('beforebegin',html);const b=document.getElementById('exportCh');if(b)b.onclick=()=>CHX.open(st.sel||r);}}catch(x){}};
 window.__chx=CHX;
 /*EXPORT-END*/
+/*VISITS-BEGIN*/
+// ---------- visitor counter (round 12): one visit per browser per day, shown under the heading on the hosted site ----------
+(()=>{if(!HOSTED)return;const sub=document.querySelector('header .sub');if(!sub)return;
+  const el=document.createElement('p');el.className='visits';el.id='visits';sub.insertAdjacentElement('afterend',el);
+  const css=document.createElement('style');css.textContent='header .visits{font-family:var(--sans);font-size:13px;color:var(--faint);margin:6px 0 0;letter-spacing:.02em}header .visits b{color:var(--dim);font-weight:600}';document.head.appendChild(css);
+  const today=new Date().toISOString().slice(0,10);let seen='';try{seen=localStorage.getItem('chxVisitDay')||'';}catch(e){}
+  const first=seen!==today;
+  fetch('/api/visit',{method:first?'POST':'GET',cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.total)return;
+    if(first){try{localStorage.setItem('chxVisitDay',today);}catch(e){}}
+        el.innerHTML=`<b>${j.total.toLocaleString('en-US')}</b> visit${j.total===1?'':'s'}${j.today?' &middot; <b>'+j.today.toLocaleString('en-US')+'</b> today':''}`;}).catch(()=>{});})();
+/*VISITS-END*/
 window.addEventListener('resize',resize);resize();refilter();
 window.__chi={R,st,select,setRev,flyTo,pick,geoms:()=>geoms};
 </script>
